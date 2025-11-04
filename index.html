@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PartnerHub - Protótipo Dinâmico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Configuração de fonte e estilo de corpo */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        /* Estilização do contêiner que simula o celular */
+        .mobile-frame {
+            width: 100%;
+            max-width: 400px; 
+            height: 700px;
+            background-color: #ffffff;
+            border-radius: 36px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            position: relative;
+            border: 8px solid #333; 
+        }
+        /* Estilização específica do conteúdo (scrollable area) */
+        .screen-content {
+            height: calc(100% - 72px - 28px); /* Altura total menos barra de nav e barra de status */
+            overflow-y: auto;
+            padding: 20px;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .screen-content::-webkit-scrollbar {
+            display: none;
+        }
+        /* Icones SVG simples para navegação */
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+        }
+        /* Oculta o ícone preenchido por padrão */
+        .nav-icon.active-fill {
+            display: none;
+        }
+        
+        /* Estilos específicos para o chat */
+        .chat-message {
+            max-width: 75%;
+            padding: 10px;
+            border-radius: 15px;
+            position: relative;
+        }
+        .my-message {
+            background-color: #3b82f6; /* Blue 500 */
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+        .partner-message {
+            background-color: #e5e7eb; /* Gray 200 */
+            color: #1f2937; /* Gray 800 */
+            border-bottom-left-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-frame">
+        <div class="status-bar h-[28px] w-full bg-white px-5 flex justify-between items-center text-xs font-semibold text-gray-800">
+            <span id="current-time">9:05</span>
+            <div class="flex items-center space-x-1">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-10 8h.01M12 11h.01M16 11h.01M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span>5G</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h10a2 2 0 012 2v14a2 2 0 01-2 2z" /><path d="M9 1h6" /><path d="M12 17v2" /></svg>
+            </div>
+        </div>
+
+        <div id="screens" class="h-full">
+            
+            <div id="menu" class="screen-content transition-opacity duration-300">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Conexões Focadas</h1>
+                <p class="text-gray-500 mb-6">Encontre o parceiro ideal para seu projeto ou patrocine a próxima grande ideia.</p>
+
+                <div class="space-y-4">
+                    <h2 class="text-xl font-semibold text-gray-800 border-b pb-2 mb-4">Destaques da Semana</h2>
+                    <div id="oportunidades-destaque" class="space-y-4">
+                        </div>
+                </div>
+            </div>
+
+            <div id="lupa" class="screen-content hidden transition-opacity duration-300">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6">Buscar Parceiros</h1>
+                <div class="mb-6">
+                    <input type="text" id="search-input" placeholder="Ex: 'Patrocínio de Equipamentos' ou 'Marcas de Carro'"
+                        class="w-full p-3 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+                        onkeyup="handleSearch()">
+                </div>
+                <h2 class="text-xl font-semibold text-gray-800 mb-3">Filtros Populares</h2>
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full cursor-pointer hover:bg-blue-200">Patrocínio Financeiro</span>
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full cursor-pointer hover:bg-blue-200">Troca de Serviços</span>
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full cursor-pointer hover:bg-blue-200">Exposição de Marca</span>
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full cursor-pointer hover:bg-blue-200">Produtos/Amostras</span>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-800 border-t pt-4 mt-4">Resultados (<span id="count-resultados">0</span>)</h2>
+                <div id="resultados-busca-container" class="space-y-4 mt-4">
+                </div>
+            </div>
+
+            <div id="favoritos" class="screen-content hidden transition-opacity duration-300">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6">Meus Favoritos</h1>
+                <p class="text-gray-500 mb-6">Oportunidades e parceiros que você salvou para contato futuro.</p>
+                <div id="favoritos-container" class="space-y-4">
+                </div>
+            </div>
+
+            <div id="publicar" class="screen-content hidden transition-opacity duration-300">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6">Publicar Oportunidade</h1>
+                <p class="text-gray-500 mb-6">Descreva o que você busca ou o que você oferece à comunidade.</p>
+                <div id="publicar-form-container" class="bg-white p-6 rounded-xl shadow-md space-y-4 border border-gray-200">
+                    <p class="text-center text-gray-500">Por favor, faça login para publicar uma oportunidade.</p>
+                </div>
+            </div>
+
+            <div id="chat" class="screen-content hidden transition-opacity duration-300">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6">Mensagens</h1>
+                <div id="conversas-list-container" class="space-y-4">
+                </div>
+            </div>
+
+            <div id="perfil" class="screen-content transition-opacity duration-300">
+                <div id="perfil-view-container">
+                </div>
+            </div>
+
+            <div id="detail-view" class="absolute inset-0 bg-white h-full w-full p-4 transition-transform duration-300 transform translate-x-full hidden" style="z-index: 50;">
+                <button class="text-gray-600 hover:text-gray-900 mb-4 font-semibold flex items-center p-2 rounded-lg hover:bg-gray-100 transition" onclick="closeDetailView()">
+                    <svg class="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                    Voltar
+                </button>
+                <div id="detail-content">
+                </div>
+            </div>
+        </div>
+
+        <nav class="absolute bottom-0 w-full h-[72px] bg-white border-t border-gray-200 flex justify-around items-center rounded-b-[36px] shadow-xl">
+            
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="menu" onclick="showScreen('menu')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l-2-2m2 2v10a1 1 0 01-1 1h-3m-6 0h6m-6 0h6" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.64 0 .97-.75.55-1.15L12 3 3.75 11.85c-.42.4-.09 1.15.55 1.15H6v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" /></svg>
+                <span class="text-xs mt-1">Menu</span>
+            </button>
+
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="lupa" onclick="showScreen('lupa')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0017 10a6.5 6.5 0 10-6.5 6.5c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" /></svg>
+                <span class="text-xs mt-1">Busca</span>
+            </button>
+            
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="publicar" onclick="showScreen('publicar')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" /></svg>
+                <span class="text-xs mt-1">Publicar</span>
+            </button>
+
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="chat" onclick="showScreen('chat')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 4v-4z" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6h-2v11.59l-2.43-2.43c-.2-.2-.45-.31-.71-.31H4V6h17v12.59l2.43 2.43c.2.2.45.31.71.31H21V6zM19 4H5c-1.1 0-2 .9-2 2v12l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM8 10h.01M12 10h.01M16 10h.01" /></svg>
+                <span class="text-xs mt-1">Chat</span>
+            </button>
+
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="favoritos" onclick="showScreen('favoritos')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
+                <span class="text-xs mt-1">Favoritos</span>
+            </button>
+            
+            <button class="nav-item flex flex-col items-center p-1 text-gray-400" data-screen-id="perfil" onclick="showScreen('perfil')">
+                <svg class="nav-icon outline-stroke" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4.418 0-8 1.79-8 4v2h16v-2c0-2.21-3.582-4-8-4z" /></svg>
+                <svg class="nav-icon active-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                <span class="text-xs mt-1">Perfil</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // --- VARIÁVEIS GLOBAIS E ESTRUTURA DE DADOS ---
+        
+        const screens = ['menu', 'lupa', 'favoritos', 'publicar', 'chat', 'perfil'];
+        const navItems = document.querySelectorAll('.nav-item');
+
+        const MOCK_USER_DATA = {
+            id: 101, 
+            nome: "João Silva",
+            cargo: "CEO, Continental Pneus",
+            tipoPerfil: "Patrocinador", 
+            objetivos: "Garantir que nossos pneus sejam vistos em veículos de alta performance e eventos midiáticos.",
+            ofertas: "Patrocínio de pneus e exposição de marca em mídia social da Continental."
+        };
+        let user = null; 
+        let nextOpportunityId = 5; 
+        let currentChatPartner = null; 
+        
+        // Estrutura de mensagens mockadas para a simulação de IA
+        let chatHistories = {
+            "Produtora Cine Mundo": [
+                { sender: "partner", message: "Olá, recebemos sua proposta de pneus. Gostaria de saber mais sobre a cobertura em eventos. Podemos conversar?", time: "10:00" },
+                { sender: "user", message: "Com certeza! O foco é total em eventos de performance. Nossos pneus cobrem 10 etapas do rally nacional.", time: "10:05" },
+            ]
+        };
+
+        let oportunidades = [
+            // Oportunidade 1 tem o ownerId do parceiro de chat
+            {
+                id: 1,
+                tipo: 'Busca',
+                titulo: 'Série de Documentários Sobre Sustentabilidade',
+                detalhe: 'Patrocinador de Equipamentos de Áudio/Vídeo',
+                categoria: 'Equipamentos',
+                corBase: 'indigo', 
+                corBorda: 'indigo-500',
+                iconeTexto: 'Projeto',
+                isFavorite: false,
+                ownerId: 202, 
+                partnerName: "Produtora Cine Mundo", 
+            },
+            {
+                id: 2,
+                tipo: 'Oferta',
+                titulo: 'Continental Pneus (Oferta)',
+                detalhe: 'Patrocínio de Pneus Premium + Visibilidade Mídia',
+                categoria: 'Automotivo',
+                corBase: 'green',
+                corBorda: 'green-500',
+                iconeTexto: 'Empresa',
+                isFavorite: true, 
+                ownerId: 101, 
+                partnerName: "Continental Pneus",
+            },
+            {
+                id: 3,
+                tipo: 'Busca',
+                titulo: 'App de Gestão de Eventos',
+                detalhe: 'Parceiro para Integração de Pagamentos',
+                categoria: 'Tecnologia',
+                corBase: 'yellow',
+                corBorda: 'yellow-500',
+                iconeTexto: 'Startup',
+                isFavorite: false,
+                ownerId: 303, 
+                partnerName: "App Tech Solutions",
+            },
+            {
+                id: 4,
+                tipo: 'Oferta',
+                titulo: 'Agência de Marketing Digital XYZ',
+                detalhe: 'Parceria de Troca de Serviços de Mídia',
+                categoria: 'Marketing',
+                corBase: 'blue',
+                corBorda: 'blue-500',
+                iconeTexto: 'Agência',
+                isFavorite: false,
+                ownerId: 404, 
+                partnerName: "Agência Digital XYZ",
+            },
+        ];
+
+        let favoritosIds = oportunidades.filter(o => o.isFavorite).map(o => o.id);
+        
+        let conversas = [
+            { 
+                id: 1, 
+                partnerName: "Produtora Cine Mundo", 
+                lastMessage: "Com certeza! O foco é total em eventos de performance. Nossos pneus cobrem 10 etapas do rally nacional.", // Mensagem inicial baseada no histórico
+                isUnread: false, 
+                lastTimestamp: "1m atrás" 
+            },
+            { 
+                id: 2, 
+                partnerName: "App Tech Solutions", 
+                lastMessage: "Nosso CEO gostou da oferta. Qual o próximo passo?", 
+                isUnread: false, 
+                lastTimestamp: "3h atrás" 
+            },
+            { 
+                id: 3, 
+                partnerName: "Agência Digital XYZ", 
+                lastMessage: "Confirmado. Aguardo seu e-mail.", 
+                isUnread: false, 
+                lastTimestamp: "Ontem" 
+            },
+        ];
+
+        // --- FUNÇÕES DE PERSISTÊNCIA E UTILIDADE ---
+
+        function updateTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('current-time').textContent = `${hours}:${minutes}`;
+        }
+        function getCurrentShortTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+        function loadUser() {
+            const storedUser = localStorage.getItem('partnerHubUser');
+            user = storedUser ? JSON.parse(storedUser) : null;
+        }
+
+        function saveUser() {
+            if (user) {
+                localStorage.setItem('partnerHubUser', JSON.stringify(user));
+            } else {
+                localStorage.removeItem('partnerHubUser');
+            }
+        }
+        
+        // --- FUNÇÕES DE AUTENTICAÇÃO ---
+
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            if (email.trim() && password.trim()) {
+                user = MOCK_USER_DATA; 
+                saveUser();
+                
+                alert(`Login bem-sucedido! Bem-vindo, ${user.nome}!`);
+                
+                showScreen('perfil'); 
+            } else {
+                alert('Por favor, preencha o email e a senha para logar.');
+            }
+        }
+
+        function handleLogout() {
+            if (confirm("Tem certeza que deseja sair?")) {
+                user = null; 
+                saveUser(); 
+                
+                alert('Sessão encerrada com sucesso.');
+                
+                showScreen('perfil'); 
+            }
+        }
+
+        // --- FUNÇÕES DE CHAT COM SIMULAÇÃO DE IA (CORRIGIDO) ---
+        
+        /**
+         * Simula a resposta da IA com base na última mensagem do usuário.
+         * Regras de simulação expandidas para maior variedade de respostas.
+         * @param {string} lastUserMessage 
+         * @returns {string} Resposta simulada.
+         */
+        function simulateAIResponse(lastUserMessage) {
+            const msg = lastUserMessage.toLowerCase();
+            const partnerFocus = "documentários de sustentabilidade";
+            
+            // 1. Regras de Boas-Vindas/Geral
+            if (msg.includes('olá') || msg.includes('tudo bem') || msg.includes('oi')) {
+                const responses = [
+                    `Tudo ótimo, obrigado! Qual a sua dúvida principal sobre nossa parceria nos ${partnerFocus}?`,
+                    "Olá! Pronto para prosseguir com a proposta. Em que ponto paramos?",
+                    "Oi! Por favor, seja direto, estamos com a produção a todo vapor!",
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            } 
+            
+            // 2. Regras de Proposta Financeira/Valor
+            else if (msg.includes('quanto') || msg.includes('proposta') || msg.includes('negociar') || msg.includes('valor') || msg.includes('custo')) {
+                const responses = [
+                    "Nossa proposta inicial é de **R$30.000 em equipamentos** e menção em todos os créditos. O que acha de dividirmos em duas parcelas?",
+                    "O valor total do patrocínio em equipamentos é de R$30.000, mas podemos fechar por R$25.000 se houver um adiantamento de 50%.",
+                    "A proposta está fixada em R$30.000. Você gostaria de negociar a parte de exposição de marca em vez do valor total?",
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            } 
+            
+            // 3. Regras de Detalhes/Cobertura
+            else if (msg.includes('cobertura') || msg.includes('visibilidade') || msg.includes('mídia') || msg.includes('evento')) {
+                const responses = [
+                    "A visibilidade é garantida em todas as nossas redes sociais (300k seguidores). Faremos 4 posts dedicados e 10 menções nos stories por etapa. É o suficiente?",
+                    "A cobertura inclui a colocação do seu logo no veículo principal e menção em 100% dos nossos materiais de divulgação online.",
+                    "Além da mídia social, a marca aparece em destaque na abertura de todos os 5 episódios do documentário.",
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            // 4. Regras de Confirmação/Fechamento
+            else if (msg.includes('sim') || msg.includes('ótimo') || msg.includes('fechado') || msg.includes('perfeito')) {
+                const responses = [
+                    "Excelente! Por favor, me envie o e-mail oficial da sua área jurídica para enviarmos o **contrato final**. Podemos assinar digitalmente.",
+                    "Ótimo! Fechado. Vou preparar o contrato com os termos discutidos. Posso confirmar seu e-mail?",
+                    "Maravilha! Vamos dar início ao processo de *onboarding* do patrocinador. Aguardo a confirmação dos seus dados.",
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            // 5. Regras de Despedida
+            else if (msg.includes('obrigado') || msg.includes('tchau') || msg.includes('depois')) {
+                const responses = [
+                    "Eu que agradeço o contato. Fico no aguardo da sua resposta para prosseguirmos!",
+                    "Obrigado pelo seu tempo. Qualquer dúvida, é só chamar aqui.",
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            // 6. Regra Padrão (Fallback) - Melhorada
+            else {
+                return `Desculpe, a IA do chat está focada em negociar a Série de ${partnerFocus}. Poderia reformular a pergunta com foco em **patrocínio, valor ou visibilidade**?`;
+            }
+        }
+        
+        function renderChatMessages(partnerName) {
+            const chatBox = document.getElementById('chat-messages-container');
+            const history = chatHistories[partnerName] || [];
+            
+            chatBox.innerHTML = history.map(msg => {
+                const isUser = msg.sender === 'user';
+                const alignment = isUser ? 'justify-end' : 'justify-start';
+                const messageClass = isUser ? 'my-message' : 'partner-message';
+                const timeClass = isUser ? 'text-blue-200' : 'text-gray-500';
+
+                return `
+                    <div class="flex ${alignment}">
+                        <div class="chat-message ${messageClass}">
+                            <p class="text-sm">${msg.message}</p>
+                            <span class="text-xs ${timeClass} block text-right mt-1">${msg.time}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Rolar para o final
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function openChatView(partnerName, chatId) {
+            currentChatPartner = partnerName;
+            const detailView = document.getElementById('detail-view');
+            const detailContent = document.getElementById('detail-content');
+            
+            if (!user) {
+                alert("Você precisa estar logado para abrir o chat!");
+                showScreen('perfil');
+                return;
+            }
+            
+            // Inicializa o histórico se não existir
+            if (!chatHistories[partnerName]) {
+                 chatHistories[partnerName] = [{ sender: "partner", message: `Olá, sou o contato da ${partnerName}. Podemos falar sobre a parceria?`, time: getCurrentShortTime() }];
+            }
+
+            detailContent.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">${partnerName}</h2>
+                <div id="chat-messages-container" class="h-[450px] overflow-y-auto space-y-3 p-2 border-b border-gray-200 mb-4 bg-gray-50 rounded-lg">
+                    </div>
+
+                <div class="flex items-center">
+                    <input type="text" id="chat-input" placeholder="Digite sua mensagem..." class="flex-grow p-3 border border-gray-300 rounded-l-lg focus:ring-blue-500 focus:border-blue-500" onkeydown="if(event.key === 'Enter') sendMessage()">
+                    <button class="bg-blue-600 text-white p-3 rounded-r-lg hover:bg-blue-700 transition" onclick="sendMessage()">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                    </button>
+                </div>
+                ${partnerName === 'Produtora Cine Mundo' ? '<p class="text-xs text-center text-gray-500 mt-2">Você está conversando com a Produtora Cine Mundo (Simulação de IA).</p>' : ''}
+            `;
+            
+            renderChatMessages(partnerName);
+            
+            detailView.classList.remove('hidden', 'translate-x-full');
+            detailView.classList.add('translate-x-0');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const messageText = input.value.trim();
+            const chatPartner = currentChatPartner;
+            
+            if (messageText === "") return;
+            
+            // 1. Adiciona a mensagem do usuário ao histórico
+            const userMessage = { sender: "user", message: messageText, time: getCurrentShortTime() };
+            chatHistories[chatPartner].push(userMessage);
+            
+            // 2. Atualiza a lista de conversas com a última mensagem
+            const chatInList = conversas.find(c => c.partnerName === chatPartner);
+            if (chatInList) {
+                chatInList.lastMessage = messageText;
+                chatInList.lastTimestamp = "Agora";
+                chatInList.isUnread = false; 
+            }
+            
+            // 3. Renderiza o histórico e limpa o input
+            renderChatMessages(chatPartner);
+            input.value = '';
+            
+            // SIMULAÇÃO DE RESPOSTA DA IA
+            if (chatPartner === "Produtora Cine Mundo") {
+                
+                // Exibe o indicador de digitação (simulado)
+                const chatBox = document.getElementById('chat-messages-container');
+                chatBox.innerHTML += `
+                    <div id="typing-indicator" class="flex justify-start">
+                        <div class="partner-message chat-message text-sm italic animate-pulse">
+                            <span class="dot">.</span><span class="dot">.</span><span class="dot">.</span> digitando
+                        </div>
+                    </div>
+                `;
+                chatBox.scrollTop = chatBox.scrollHeight;
+                
+                // Simula o tempo de resposta da IA (1.5 a 3 segundos)
+                const delay = Math.random() * 1500 + 1500; 
+                setTimeout(() => {
+                    
+                    // Remove o indicador de digitação
+                    const typingIndicator = document.getElementById('typing-indicator');
+                    if (typingIndicator) { typingIndicator.remove(); }
+                    
+                    // Gera a resposta simulada
+                    const aiResponseText = simulateAIResponse(messageText);
+                    const aiMessage = { sender: "partner", message: aiResponseText, time: getCurrentShortTime() };
+                    
+                    // Adiciona a resposta da IA ao histórico
+                    chatHistories[chatPartner].push(aiMessage);
+                    
+                    // Atualiza a lista de conversas com a última resposta da IA
+                    if (chatInList) {
+                        chatInList.lastMessage = aiResponseText;
+                        chatInList.lastTimestamp = "Agora";
+                        chatInList.isUnread = true; // Marca como não lida se estivesse na lista de conversas
+                    }
+                    
+                    // Renderiza novamente o chat para incluir a resposta da IA
+                    renderChatMessages(chatPartner);
+                    
+                }, delay);
+            } else {
+                 // Resposta padrão para outros parceiros
+                setTimeout(() => {
+                    const defaultResponse = `Aguarde, a equipe da ${chatPartner} está sendo notificada sobre sua mensagem.`;
+                    const defaultMessage = { sender: "partner", message: defaultResponse, time: getCurrentShortTime() };
+                    chatHistories[chatPartner].push(defaultMessage);
+                    
+                    if (chatInList) {
+                        chatInList.lastMessage = defaultResponse;
+                        chatInList.lastTimestamp = "Agora";
+                    }
+                    renderChatMessages(chatPartner);
+                }, 1000); 
+            }
+        }
+        function closeDetailView() {
+            const detailView = document.getElementById('detail-view');
+            detailView.classList.remove('translate-x-0');
+            detailView.classList.add('translate-x-full');
+            
+            setTimeout(() => {
+                detailView.classList.add('hidden');
+                currentChatPartner = null;
+                if(document.querySelector('.screen-content:not(.hidden)').id === 'chat') {
+                    renderChatList();
+                }
+            }, 300);
+        }
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO DE TELAS (Mantidas com pequenos ajustes) ---
+
+        function renderLoginScreen() {
+            const container = document.getElementById('perfil-view-container');
+            container.innerHTML = `
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">Acessar PartnerHub</h1>
+                <div class="bg-white p-6 rounded-xl shadow-md space-y-4 border border-gray-200">
+                    <input type="email" id="login-email" placeholder="Email" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="joao.silva@partner.com">
+                    <input type="password" id="login-password" placeholder="Senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="123456">
+                    <button class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition" onclick="handleLogin()">
+                        Fazer Login
+                    </button>
+                    <p class="text-sm text-center text-gray-500 pt-2">Simulação: Use o email/senha mockados para entrar.</p>
+                </div>
+            `;
+        }
+        
+        function renderProfileView() {
+            const container = document.getElementById('perfil-view-container');
+            if (!user) {
+                renderLoginScreen();
+                return;
+            }
+            const userPublications = oportunidades.filter(o => o.ownerId === user.id);
+            const publicacoesHtml = userPublications.length > 0
+                ? userPublications.map(o => renderOportunidadeCard(o, true, true)).join('')
+                : `<p class="text-gray-500 italic p-3 bg-white rounded-xl shadow-sm">Você ainda não tem publicações. Publique agora!</p>`;
+
+            container.innerHTML = `
+                <div class="text-center mb-6">
+                    <div class="mx-auto w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center mb-3 border-4 border-blue-500">
+                        <svg class="nav-icon w-16 h-16 text-blue-700" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-3xl font-bold text-gray-900">${user.nome}</h1>
+                    <p class="text-md text-gray-600">${user.cargo} (<span class="font-semibold">${user.tipoPerfil}</span>)</p>
+                </div>
+
+                <div class="bg-gray-50 p-6 rounded-xl shadow-md space-y-4 mb-8">
+                    <div>
+                        <p class="font-semibold text-gray-700">Minhas Dores (Objetivos)</p>
+                        <p class="text-gray-500 text-sm">${user.objetivos}</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-700">Minhas Ofertas (Patrocínio)</p>
+                        <p class="text-gray-500 text-sm">${user.ofertas}</p>
+                    </div>
+                    
+                    <button class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition" onclick="renderEditProfileScreen()">
+                        Editar Perfil/Preferências
+                    </button>
+                    <button class="w-full bg-red-500 text-white p-3 rounded-lg font-semibold hover:bg-red-600 transition" onclick="handleLogout()">
+                        Sair (Logout)
+                    </button>
+                </div>
+                
+                <h2 class="text-xl font-extrabold text-gray-900 mb-4">Minhas Publicações (${userPublications.length})</h2>
+                <div class="space-y-3">
+                    ${publicacoesHtml}
+                </div>
+            `;
+        }
+        function renderChatList() {
+            const container = document.getElementById('conversas-list-container');
+            if (!user) {
+                container.innerHTML = `<p class="text-gray-500 italic p-4 bg-white rounded-xl shadow-md">Você precisa <button class="text-blue-600 font-semibold hover:underline" onclick="showScreen('perfil')">fazer login</button> para ver suas conversas.</p>`;
+                return;
+            }
+            if (conversas.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 italic p-4 bg-white rounded-xl shadow-md">Nenhuma conversa iniciada.</p>`;
+                return;
+            }
+
+            container.innerHTML = conversas.map(chat => {
+                const unreadClass = chat.isUnread ? 'font-bold text-gray-900' : 'text-gray-600';
+                const unreadDot = chat.isUnread ? '<span class="w-2 h-2 bg-blue-500 rounded-full mr-2 flex-shrink-0"></span>' : '';
+                
+                return `
+                    <div class="flex items-center p-4 bg-white rounded-xl shadow-sm cursor-pointer hover:bg-gray-50 transition" onclick="openChatView('${chat.partnerName}', ${chat.id})">
+                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold mr-4 flex-shrink-0">${chat.partnerName.charAt(0)}</div>
+                        <div class="flex-grow min-w-0">
+                            <div class="flex justify-between items-center">
+                                <p class="font-semibold text-gray-900 truncate">${chat.partnerName}</p>
+                                <p class="text-xs text-gray-400 flex-shrink-0 ml-2">${chat.lastTimestamp}</p>
+                            </div>
+                            <div class="flex items-center mt-1">
+                                ${unreadDot}
+                                <p class="text-sm truncate ${unreadClass}">${chat.lastMessage}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        function initiateChat(partnerName) {
+            if (!user) {
+                alert("Faça login para iniciar um chat!");
+                showScreen('perfil');
+                return;
+            }
+            
+            let chat = conversas.find(c => c.partnerName === partnerName);
+            if (!chat) {
+                // Se a conversa for nova, cria a entrada e o histórico
+                chat = {
+                    id: conversas.length + 1,
+                    partnerName: partnerName,
+                    lastMessage: "Nova conversa iniciada. Diga olá!",
+                    isUnread: false,
+                    lastTimestamp: "Agora"
+                };
+                conversas.unshift(chat);
+                chatHistories[partnerName] = [{ sender: "partner", message: `Olá, sou o contato da ${partnerName}. Podemos falar sobre a parceria?`, time: getCurrentShortTime() }];
+            }
+
+            closeDetailView();
+            showScreen('chat'); 
+            setTimeout(() => {
+                openChatView(partnerName, chat.id);
+            }, 350); 
+        }
+
+        // --- RESTO DAS FUNÇÕES (Omitidas para brevidade, mas mantidas no código completo) ---
+
+        function renderFavoriteIcon(id, isFilled, isSimpleButton = false) {
+            const color = isFilled ? 'text-red-500 fill-red-500' : 'text-gray-400 hover:text-red-500';
+            const fill = isFilled ? 'currentColor' : 'none';
+            
+            return `
+                <button class="${isSimpleButton ? '' : 'absolute top-3 right-3'} p-1 rounded-full bg-white bg-opacity-80 hover:bg-opacity-100 transition" 
+                        onclick="toggleFavorite(${id}, event)">
+                    <svg class="nav-icon w-6 h-6 ${color}" fill="${fill}" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                </button>
+            `;
+        }
+        function renderOportunidadeCard(oportunidade, isSmall = false, isOwnPost = false) { 
+            const isFav = favoritosIds.includes(oportunidade.id);
+            const corBase = isOwnPost ? 'purple' : oportunidade.corBase; 
+            const corCard = `${corBase}-50`;
+            const corBorda = isOwnPost ? 'purple-500' : `${oportunidade.corBorda}`;
+            const corTexto = `${corBase}-700`;
+            const tamanhoTexto = isSmall ? 'text-sm' : 'text-base';
+            
+            const cardClass = isSmall 
+                ? `p-3 bg-gray-50 rounded-xl shadow-sm flex justify-between items-center cursor-pointer hover:bg-gray-100`
+                : `p-4 rounded-xl shadow-md border-l-4 border-${corBorda} relative cursor-pointer hover:shadow-lg`;
+            
+            const onClickAction = `showDetails(${oportunidade.id})`;
+
+            return `
+                <div class="${cardClass} bg-${corCard}" onclick="${onClickAction}">
+                    <div>
+                        <p class="font-bold text-${corTexto} ${tamanhoTexto}">${oportunidade.iconeTexto}: <span class="font-normal text-gray-900">${oportunidade.titulo}</span></p>
+                        <p class="text-sm text-gray-600 mt-1">Busca/Oferece: <span class="font-semibold">${oportunidade.detalhe}</span></p>
+                        ${isOwnPost ? `<span class="text-xs text-purple-700 font-semibold mt-1 inline-block">⭐ SUA PUBLICAÇÃO</span>` : ''}
+                    </div>
+                    ${!isSmall ? `<button class="mt-3 text-sm font-medium text-${corBase}-600 hover:text-${corBase}-800">Ver Detalhes &rarr;</button>` : ''}
+                    
+                    ${!isOwnPost ? renderFavoriteIcon(oportunidade.id, isFav, isSmall) : ''}
+                </div>
+            `;
+        }
+        function renderHome(data = oportunidades) {
+            const container = document.getElementById('oportunidades-destaque');
+            if (container) {
+                const renderedHtml = data.map(o => {
+                    const isOwn = user && o.ownerId === user.id;
+                    return renderOportunidadeCard(o, false, isOwn);
+                }).join('');
+                container.innerHTML = renderedHtml;
+            }
+        }
+        function showDetails(id) {
+            const oportunidade = oportunidades.find(o => o.id === id);
+            if (!oportunidade) return;
+
+            const detailView = document.getElementById('detail-view');
+            const detailContent = document.getElementById('detail-content');
+            
+            detailContent.innerHTML = `
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-2">${oportunidade.titulo}</h1>
+                <p class="text-md text-gray-600 mb-6">${oportunidade.iconeTexto}: ${oportunidade.partnerName || 'Parceiro Desconhecido'}</p>
+                
+                <div class="bg-gray-50 p-4 rounded-xl shadow-inner mb-6">
+                    <p class="font-semibold text-gray-700">Detalhe da Proposta:</p>
+                    <p class="text-gray-700 text-sm">${oportunidade.detalhe}</p>
+                    <p class="mt-3 text-xs text-gray-500">Categoria: ${oportunidade.categoria}</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-md space-y-4 border border-gray-200">
+                    <h2 class="text-xl font-bold text-gray-900">Interessado?</h2>
+                    <p class="text-gray-600 text-sm">Inicie uma conversa para negociar esta parceria.</p>
+                    <button class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition" onclick="initiateChat('${oportunidade.partnerName}')">
+                        <svg class="w-5 h-5 inline mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 4v-4z" /></svg>
+                        Iniciar Chat com ${oportunidade.partnerName}
+                    </button>
+                    <button class="w-full bg-gray-300 text-gray-800 p-3 rounded-lg font-semibold hover:bg-gray-400 transition" onclick="toggleFavorite(${oportunidade.id})">
+                        ${oportunidades.find(o => o.id === id).isFavorite ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+                    </button>
+                </div>
+            `;
+
+            detailView.classList.remove('hidden', 'translate-x-full');
+            detailView.classList.add('translate-x-0');
+        }
+        function renderEditProfileScreen() {
+            const container = document.getElementById('perfil-view-container');
+            if (!user) {
+                renderLoginScreen(); 
+                return;
+            }
+
+            container.innerHTML = `
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-6">Editar Perfil</h1>
+                <div class="bg-white p-6 rounded-xl shadow-md space-y-4 border border-gray-200">
+                    <label class="block text-sm font-medium text-gray-700">Nome/Empresa</label>
+                    <input type="text" id="edit-nome" class="w-full p-3 border border-gray-300 rounded-lg" value="${user.nome}">
+                    
+                    <label class="block text-sm font-medium text-gray-700">Cargo/Título</label>
+                    <input type="text" id="edit-cargo" class="w-full p-3 border border-gray-300 rounded-lg" value="${user.cargo}">
+                    
+                    <label class="block text-sm font-medium text-gray-700">Tipo de Perfil</label>
+                    <select id="edit-tipoPerfil" class="w-full p-3 border border-gray-300 rounded-lg">
+                        <option value="Patrocinador" ${user.tipoPerfil === 'Patrocinador' ? 'selected' : ''}>Patrocinador (Oferece recursos)</option>
+                        <option value="Parceiro" ${user.tipoPerfil === 'Parceiro' ? 'selected' : ''}>Parceiro/Empreendedor (Busca recursos)</option>
+                    </select>
+                    
+                    <label class="block text-sm font-medium text-gray-700">Meus Objetivos</label>
+                    <textarea id="edit-objetivos" class="w-full p-3 border border-gray-300 rounded-lg h-20">${user.objetivos}</textarea>
+                    
+                    <label class="block text-sm font-medium text-gray-700">Minhas Ofertas</label>
+                    <textarea id="edit-ofertas" class="w-full p-3 border border-gray-300 rounded-lg h-20">${user.ofertas}</textarea>
+
+                    <button class="w-full bg-green-600 text-white p-3 rounded-lg font-semibold hover:bg-green-700 transition" onclick="handleEditProfile()">
+                        Salvar Alterações
+                    </button>
+                    <button class="w-full bg-gray-400 text-white p-3 rounded-lg font-semibold hover:bg-gray-500 transition" onclick="renderProfileView()">
+                        Cancelar
+                    </button>
+                </div>
+            `;
+        }
+        function handleEditProfile() {
+            if (!user) return; 
+            const nome = document.getElementById('edit-nome').value;
+            const cargo = document.getElementById('edit-cargo').value;
+            const tipoPerfil = document.getElementById('edit-tipoPerfil').value;
+            const objetivos = document.getElementById('edit-objetivos').value;
+            const ofertas = document.getElementById('edit-ofertas').value;
+            
+            if (!nome || !cargo || !objetivos || !ofertas) {
+                alert("Todos os campos de edição são obrigatórios.");
+                return;
+            }
+            user.nome = nome;
+            user.cargo = cargo;
+            user.tipoPerfil = tipoPerfil;
+            user.objetivos = objetivos;
+            user.ofertas = ofertas;
+            saveUser(); 
+            alert('Perfil atualizado com sucesso!');
+            renderProfileView(); 
+        }
+        function renderPublishScreen() {
+            const container = document.getElementById('publicar-form-container');
+            
+            if (!user) {
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <p class="text-gray-500 mb-4">Você precisa estar logado para publicar uma oportunidade.</p>
+                        <button class="bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition" onclick="showScreen('perfil')">
+                            Fazer Login / Criar Conta
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = `
+                <label class="block text-sm font-medium text-gray-700">Tipo de Anúncio</label>
+                <select id="pub-tipo" class="w-full p-3 border border-gray-300 rounded-lg">
+                    <option value="Busca">Estou Buscando (Parceiro/Patrocínio)</option>
+                    <option value="Oferta">Estou Oferecendo (Recursos/Serviços)</option>
+                </select>
+
+                <label class="block text-sm font-medium text-gray-700">Título da Oportunidade (Ex: Busca por Marketing Digital)</label>
+                <input type="text" id="pub-titulo" class="w-full p-3 border border-gray-300 rounded-lg">
+                
+                <label class="block text-sm font-medium text-gray-700">Detalhe/Descrição</label>
+                <textarea id="pub-detalhe" class="w-full p-3 border border-gray-300 rounded-lg h-20" placeholder="Ex: Busco patrocínio financeiro de R$50k para lançamento de App."></textarea>
+                
+                <label class="block text-sm font-medium text-gray-700">Categoria (Ex: Tecnologia, Esportes, Moda)</label>
+                <input type="text" id="pub-categoria" class="w-full p-3 border border-gray-300 rounded-lg">
+
+                <button class="w-full bg-green-600 text-white p-3 rounded-lg font-semibold hover:bg-green-700 transition" onclick="handlePublishOpportunity()">
+                    Publicar Agora
+                </button>
+            `;
+        }
+        function handlePublishOpportunity() {
+            if (!user) {
+                alert("Você precisa estar logado para publicar!");
+                showScreen('perfil');
+                return;
+            }
+            const tipo = document.getElementById('pub-tipo').value;
+            const titulo = document.getElementById('pub-titulo').value;
+            const detalhe = document.getElementById('pub-detalhe').value;
+            const categoria = document.getElementById('pub-categoria').value;
+            
+            if (!titulo || !detalhe || !categoria) {
+                alert("Por favor, preencha todos os campos obrigatórios para publicar.");
+                return;
+            }
+            
+            const corBase = tipo === 'Busca' ? 'yellow' : 'pink'; 
+            const corBorda = `${corBase}-500`;
+            const iconeTexto = user.tipoPerfil || 'Anunciante'; 
+
+            const novaOportunidade = {
+                id: nextOpportunityId++, 
+                tipo: tipo,
+                titulo: titulo,
+                detalhe: detalhe,
+                categoria: categoria,
+                corBase: corBase,
+                corBorda: corBorda,
+                iconeTexto: iconeTexto,
+                isFavorite: false,
+                ownerId: user.id, 
+                partnerName: user.nome,
+            };
+
+            oportunidades.unshift(novaOportunidade); 
+            alert(`Oportunidade "${titulo}" publicada com sucesso!`);
+            renderPublishScreen(); 
+            showScreen('menu');
+        }
+        function renderSearchResults(results) {
+            const container = document.getElementById('resultados-busca-container');
+            const countSpan = document.getElementById('count-resultados');
+            if (countSpan) { countSpan.textContent = results.length; }
+            if (container) {
+                if (results.length === 0) {
+                    container.innerHTML = `<p class="text-gray-500 italic p-4 bg-white rounded-xl shadow-md">Nenhuma oportunidade encontrada com esses critérios.</p>`;
+                    return;
+                }
+                container.innerHTML = results.map(o => renderOportunidadeCard(o, true, false)).join('');
+            }
+        }
+        function renderFavoritosScreen() {
+            const favoritosData = oportunidades.filter(o => favoritosIds.includes(o.id));
+            const container = document.getElementById('favoritos-container');
+
+            if (container) {
+                if (favoritosData.length === 0) {
+                    container.innerHTML = `<p class="text-gray-500 italic p-4 bg-white rounded-xl shadow-md">Você ainda não tem oportunidades favoritas salvas.</p>`;
+                    return;
+                }
+                container.innerHTML = favoritosData.map(o => {
+                    return `
+                        <div class="p-4 bg-white rounded-xl shadow-md border-l-4 border-red-400 flex justify-between items-center">
+                            <div>
+                                <p class="font-bold text-gray-900">${o.titulo}</p>
+                                <p class="text-sm text-gray-600">${o.iconeTexto}: ${o.detalhe}</p>
+                            </div>
+                            <button class="text-red-500 hover:text-red-700" onclick="toggleFavorite(${o.id}, event)">
+                                <svg class="nav-icon w-6 h-6 fill-red-500" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        function handleSearch() {
+            const input = document.getElementById('search-input');
+            const searchTerm = input ? input.value.toLowerCase() : '';
+            
+            const filteredResults = oportunidades.filter(oportunidade => {
+                const matchesSearch = 
+                    oportunidade.titulo.toLowerCase().includes(searchTerm) ||
+                    oportunidade.detalhe.toLowerCase().includes(searchTerm) ||
+                    oportunidade.categoria.toLowerCase().includes(searchTerm);
+                    
+                return matchesSearch;
+            });
+
+            renderSearchResults(filteredResults);
+        }
+        function toggleFavorite(id, event) {
+            if (event) { event.stopPropagation(); }
+            
+            const index = favoritosIds.indexOf(id);
+            const oportunidade = oportunidades.find(o => o.id === id);
+
+            if (index > -1) {
+                favoritosIds.splice(index, 1);
+                if(oportunidade) oportunidade.isFavorite = false;
+            } else {
+                favoritosIds.push(id);
+                if(oportunidade) oportunidade.isFavorite = true;
+            }
+
+            const currentScreenId = document.querySelector('.screen-content:not(.hidden)').id;
+
+            if (currentScreenId === 'favoritos') {
+                renderFavoritosScreen();
+            } else if (currentScreenId === 'menu') {
+                renderHome();
+            } else if (currentScreenId === 'lupa') {
+                handleSearch();
+            }
+        }
+
+        /**
+         * Lógica principal de navegação e troca de ícones.
+         */
+        function showScreen(screenId) {
+            screens.forEach(id => {
+                const screen = document.getElementById(id);
+                if (screen) {
+                    screen.classList.add('hidden');
+                    screen.classList.remove('opacity-100');
+                }
+            });
+
+            const activeScreen = document.getElementById(screenId);
+            if (activeScreen) {
+                activeScreen.classList.remove('hidden');
+                setTimeout(() => {
+                    activeScreen.classList.add('opacity-100');
+                }, 10);
+            }
+            
+            // Lógica de Carregamento de Dados
+            if (screenId === 'menu') {
+                renderHome();
+            } else if (screenId === 'favoritos') {
+                renderFavoritosScreen();
+            } else if (screenId === 'lupa') {
+                handleSearch();
+            } else if (screenId === 'publicar') { 
+                renderPublishScreen();
+            } else if (screenId === 'chat') { 
+                renderChatList();
+            } else if (screenId === 'perfil') {
+                if (user) {
+                    renderProfileView();
+                } else {
+                    renderLoginScreen();
+                }
+            }
+
+            // Atualizar o estilo dos ícones de navegação
+            navItems.forEach(item => {
+                const itemScreenId = item.getAttribute('data-screen-id');
+                const outlineIcon = item.querySelector('.outline-stroke');
+                const filledIcon = item.querySelector('.active-fill');
+                const spanText = item.querySelector('span');
+                
+                if (itemScreenId === screenId) {
+                    // Ícone Ativo (Preenchido)
+                    item.classList.add('text-blue-600');
+                    item.classList.remove('text-gray-400');
+                    if (outlineIcon) outlineIcon.style.display = 'none';
+                    if (filledIcon) filledIcon.style.display = 'block';
+                    if (spanText) spanText.classList.add('font-medium');
+                } else {
+                    // Ícone Inativo (Contorno)
+                    item.classList.remove('text-blue-600');
+                    item.classList.add('text-gray-400');
+                    if (outlineIcon) outlineIcon.style.display = 'block';
+                    if (filledIcon) filledIcon.style.display = 'none';
+                    if (spanText) spanText.classList.remove('font-medium');
+                }
+            });
+        }
+
+        // --- INICIALIZAÇÃO ---
+        
+        window.onload = () => {
+            // Comente ou remova a linha abaixo se quiser manter o login
+            localStorage.removeItem('partnerHubUser'); 
+            loadUser(); 
+
+            updateTime();
+            setInterval(updateTime, 60000); 
+            
+            showScreen('menu'); 
+        };
+    </script>
+
+</body>
+</html>
